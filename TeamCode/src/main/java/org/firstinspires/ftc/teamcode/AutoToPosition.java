@@ -4,7 +4,13 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+
+import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.CameraCompatibilityManager;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -15,6 +21,13 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
+
+import java.util.List;
 
 @Autonomous(name="To Position Test", group="Linear Opmode")
 
@@ -25,12 +38,16 @@ public class AutoToPosition extends LinearOpMode {
     private DcMotorEx fl;
     private DcMotorEx br;
     private DcMotorEx bl;
-    private DcMotor launch;
+    private DcMotorEx launch;
     private DcMotor intake;
     private CRServo intakeR;
     private CRServo intakeL;
     private CRServo windmill;
     IMU imu;
+    private VisionPortal visionPortal;
+    private AprilTagProcessor aprilTag;
+    static final int VENDOR_ID_SUNPLUS_INNOVATION_TECHNOLOGY = 0x046D;
+    static final int PRODUCT_ID_ARDUCAM_OV5648 = 0x0825;
 
     // the starting position of the robot on the field from top left of field
     double[] position = {0, 0};
@@ -51,6 +68,8 @@ public class AutoToPosition extends LinearOpMode {
     double FROff = 0;
     double BLOff = 0;
     double BROff = 0;
+    // the alliance that we are on
+    boolean blue = false;
 
     // EXAMPLE IF NEEDED
     ElapsedTime launchTime = new ElapsedTime();
@@ -59,16 +78,23 @@ public class AutoToPosition extends LinearOpMode {
     @Override
     public void runOpMode() {
 
+        CameraCompatibilityManager.getInstance()
+                .addQuirk(
+                        VENDOR_ID_SUNPLUS_INNOVATION_TECHNOLOGY,
+                        PRODUCT_ID_ARDUCAM_OV5648,
+                        CameraCompatibilityManager.Quirk.AVOID_LIB_USB_RESET_DEVICE);
+        initAprilTag();
+
         // set up hardware map
         fr = hardwareMap.get(DcMotorEx.class, "right_front_drive");
         fl = hardwareMap.get(DcMotorEx.class, "left_front_drive");
         br = hardwareMap.get(DcMotorEx.class, "right_back_drive");
         bl = hardwareMap.get(DcMotorEx.class, "left_back_drive");
-        launch = hardwareMap.get(DcMotor.class, "launcher");
+        launch = hardwareMap.get(DcMotorEx.class, "launcher");
         intake = hardwareMap.get(DcMotor.class, "intake");
-        intakeR = hardwareMap.get(Servo.class, "right_intake_servo");
-        intakeL = hardwareMap.get(Servo.class, "left_intake_servo");
-        windmill = hardwareMap.get(Servo.class, "windmillServo");
+        intakeR = hardwareMap.get(CRServo.class, "right_intake_servo");
+        intakeL = hardwareMap.get(CRServo.class, "left_intake_servo");
+        windmill = hardwareMap.get(CRServo.class, "windmillServo");
         imu = hardwareMap.get(IMU.class, "imu");
         IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.RIGHT, RevHubOrientationOnRobot.UsbFacingDirection.FORWARD));
@@ -80,7 +106,7 @@ public class AutoToPosition extends LinearOpMode {
         br.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         bl.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        launch.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        launch.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
 
         // durections of motors
         fl.setDirection(DcMotorEx.Direction.REVERSE);
@@ -99,12 +125,12 @@ public class AutoToPosition extends LinearOpMode {
         bl.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
         // set up launch motor
-        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+        launch.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        launch.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
 
         // set up servos
-        intakeR.setDirection(Servo.Direction.REVERSE);
-        windmill.setDirection(Servo.Direction.REVERSE);
+        intakeR.setDirection(CRServo.Direction.REVERSE);
+        windmill.setDirection(CRServo.Direction.REVERSE);
 
         // reset imu
         imu.resetYaw();
@@ -112,16 +138,26 @@ public class AutoToPosition extends LinearOpMode {
         // Wait for the game to start (driver presses PLAY)
         waitForStart();
 
-        move(0.2, {0, 1});
+        move(0.2, new double[] {0, 2});
+        stopDrive();
+        sleep(3000);
+
+        /*while (true) {
+            boolean tip = tipped();
+            telemetry.addData("tip", tip);
+            telemetry.update();
+        }*/
+
+        //visionPortal.close();
     }
 
     // move to certain position on field
-    public static void move(double speed, double[] goTo) {
-        // the distance the robot has to travel in number of tiles
-        double distance = Math.hypot(xChange, yChange);
+    public void move(double speed, double[] goTo) {
+        double x = -(goTo[0] - position[0]);
+        double y = -(goTo[1] - position[1]);
 
-        double x = goTo[0] - position[0];
-        double y = goTo[1] - position[1];
+        // the distance the robot has to travel in number of tiles
+        double distance = Math.hypot(x, y);
         double rx = 0;
         double heading = -imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
         double angle = Math.atan2(x, y) - heading;
@@ -168,6 +204,14 @@ public class AutoToPosition extends LinearOpMode {
         bl.setVelocity((BLPower * 312.0 / 60.0) * ticksPerRevolution);
         br.setVelocity((BRPower * 312.0 / 60.0) * ticksPerRevolution);
 
+        telemetry.addData("FRTicks", finalTicksFR);
+        telemetry.addData("BRTicks", finalTicksBR);
+        telemetry.addData("FLTicks", finalTicksFL);
+        telemetry.addData("BLTicks", finalTicksBL);
+        telemetry.addData("FRPower", FRPower);
+        telemetry.addData("FLPower", FLPower);
+        telemetry.update();
+
         // check if ticks of motor is at the final number
         // check for each wheel
         boolean done = false;
@@ -179,8 +223,8 @@ public class AutoToPosition extends LinearOpMode {
             double ticksBL = bl.getCurrentPosition() - BLOff;
 
             // check if the robot is getting turned
-            double imu = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
-            double amountOff = currentHeading + imu;
+            /*double imu = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
+            double amountOff = currentHeading + imu;*/
 
             // heading drifting off to the left, bot turning counter clockwise
             /*if (checkDrift.milliseconds() > 0.5) {
@@ -197,35 +241,33 @@ public class AutoToPosition extends LinearOpMode {
             }*/
 
             // if the number of ticks is at the final predicted number stop
-            if (Math.abs(finalTicksFR) < Math.abs(ticksFR)) {
+            if (Math.abs(finalTicksFR) + 10 < Math.abs(ticksFR)) {
                 done = true;
             }
-            if (Math.abs(finalTicksFL) < Math.abs(ticksFL)) {
+            if (Math.abs(finalTicksFL) + 10 < Math.abs(ticksFL)) {
                 done = true;
             }
-            if (Math.abs(finalTicksBR) < Math.abs(ticksBR)) {
+            if (Math.abs(finalTicksBR) + 10 < Math.abs(ticksBR)) {
                 done = true;
             }
-            if (Math.abs(finalTicksBL) < Math.abs(ticksBL)) {
+            if (Math.abs(finalTicksBL) + 10 < Math.abs(ticksBL)) {
                 done = true;
             }
 
             // check if done
             if (done == true) {
                 reset(goTo);
-                stop();
+                stopDrive();
                 break;
             }
         }
     }
 
     // turn the robot
-    public static void turn(double newHeading) {
+    /*
+    public void turn(double newHeading) {
         currentHeading = newHeading;
-        double imu = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
-        if (imu < 0) {
-            imu = 360 + imu;
-        }
+        double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
 
         // negative go right positive go left
         if (newHeading - imu < 0) {
@@ -264,11 +306,11 @@ public class AutoToPosition extends LinearOpMode {
             }
         }
 
-        stop();
+        stopDrive();
     }
-
+*/
     // stop and reset encoder to 0 all drive motors
-    public void stop() {
+    public void stopDrive() {
         fr.setPower(0);
         FROff = fr.getCurrentPosition();
         fl.setPower(0);
@@ -280,10 +322,10 @@ public class AutoToPosition extends LinearOpMode {
     }
 
     // reset position
-    public static void reset(double[] newPosition) {
+    public void reset(double[] newPosition) {
         position = newPosition;
     }
-
+/*
     // function to shoot
     public void shoot() {
         launcher.setVelocity(launchVelocity);
@@ -321,9 +363,53 @@ public class AutoToPosition extends LinearOpMode {
     public void aliance() {
         
     }
+*/
+    private void initAprilTag() {
+        // Create the AprilTag processor.
+        aprilTag = new AprilTagProcessor.Builder().build();
+
+        // Create the vision portal by using a builder.
+        VisionPortal.Builder builder = new VisionPortal.Builder();
+
+        // Set the camera (webcam vs. built-in RC phone camera).
+        builder.setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"));
+
+        // Set and enable the processor.
+        builder.addProcessor(aprilTag);
+
+        // Build the Vision Portal, using the above settings.
+        visionPortal = builder.build();
+        //visionPortal.setProcessorEnabled(aprilTag, true);
+    }
 
     // check if hive is tipped
-    public boolean tipped() {
-        
+    private boolean tipped() {
+
+        List<AprilTagDetection> currentDetections = aprilTag.getDetections();
+
+        // Step through the list of detections and display info for each one.
+        for (AprilTagDetection detection : currentDetections) {
+            if (detection instanceof AprilTagSingleDetection) {
+                AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;
+
+                if (singleDet.metadata != null) {
+                    if (blue == true) {
+                        return singleDet.metadata.name != "BLUE SCORING";
+                    } else {
+                        return singleDet.metadata.name != "RED SCORING";
+                    }
+                } else {
+                    return false;
+                }
+            } else {
+                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
+                if (blue == true) {
+                    return clusterDet.metadata.name != "BLUE SCORING";
+                } else {
+                    return clusterDet.metadata.name != "RED SCORING";
+                }
+            }
+        }
+        return true;
     }
 }
