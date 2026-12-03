@@ -16,9 +16,9 @@ import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
-@Autonomous(name="autoShoot", group="Linear Opmode")
+@Autonomous(name="To Position Test", group="Linear Opmode")
 
-public class autoShoot extends LinearOpMode {
+public class AutoToPosition extends LinearOpMode {
 
     // declare robot motors and sensors
     private DcMotorEx fr;
