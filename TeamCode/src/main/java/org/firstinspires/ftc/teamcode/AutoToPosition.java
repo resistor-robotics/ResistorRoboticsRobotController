@@ -146,9 +146,10 @@ public class AutoToPosition extends LinearOpMode {
             - go back to shoot spot
             - check if hive is tipped
                 - yes
-                    - 
+                    - go to otherside to shoot
                 - no
-                    - 
+                    - shoot again
+            - park
         */
 
         move(0.2, new double[] {0, 2});
