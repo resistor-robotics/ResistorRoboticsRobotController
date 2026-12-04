@@ -176,8 +176,8 @@ public class AutoToPosition extends LinearOpMode {
         }
 
         // the percent of power wheels actual put on floor
-        double FR_BL_Percent = -Math.sin(angle - (63.0 * Math.PI / 28.0)) * Math.sqrt(2);
-        double FL_BR_Percent = Math.sin(angle + (63.0 * Math.PI / 28.0)) * Math.sqrt(2);
+        double FR_BL_Percent = -Math.sin(angle - (63.0 * Math.PI / 28.0)) * Math.sqrt(2) - (Math.sin((3 * angle) + (Math.PI / 4)) * 63 / 1003);
+        double FL_BR_Percent = Math.sin(angle + (63.0 * Math.PI / 28.0)) * Math.sqrt(2) - (-Math.sin((3 * angle) - (Math.PI / 4)) * 63 / 1003);
 
         // predicted final ticks
         double finalTicksFR = distance * crossTicks * FR_BL_Percent;
