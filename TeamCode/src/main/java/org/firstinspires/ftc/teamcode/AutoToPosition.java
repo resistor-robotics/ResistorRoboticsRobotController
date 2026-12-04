@@ -152,17 +152,13 @@ public class AutoToPosition extends LinearOpMode {
             - park
         */
 
-        move(0.2, new double[] {0, 2});
+        boolean tip = tipped();
+        telemetry.addData("tip", tip);
+        telemetry.update();
+
         stopDrive();
         sleep(3000);
-
-        /*while (true) {
-            boolean tip = tipped();
-            telemetry.addData("tip", tip);
-            telemetry.update();
-        }*/
-
-        //visionPortal.close();
+        visionPortal.close();
     }
 
     // move to certain position on field
