@@ -138,6 +138,19 @@ public class AutoToPosition extends LinearOpMode {
         // Wait for the game to start (driver presses PLAY)
         waitForStart();
 
+        // plan for auto
+        /*
+            - check alliance
+            - shoot
+            - collect from garden
+            - go back to shoot spot
+            - check if hive is tipped
+                - yes
+                    - 
+                - no
+                    - 
+        */
+
         move(0.2, new double[] {0, 2});
         stopDrive();
         sleep(3000);
@@ -177,7 +190,7 @@ public class AutoToPosition extends LinearOpMode {
 
         // the percent of power wheels actual put on floor
         double FR_BL_Percent = -Math.sin(angle - (63.0 * Math.PI / 28.0)) * Math.sqrt(2) - (Math.sin((3 * angle) + (Math.PI / 4)) * 63 / 1003);
-        double FL_BR_Percent = Math.sin(angle + (63.0 * Math.PI / 28.0)) * Math.sqrt(2) - (-Math.sin((3 * angle) - (Math.PI / 4)) * 63 / 1003);
+        double FL_BR_Percent = Math.sin(angle + (63.0 * Math.PI / 28.0)) * Math.sqrt(2) + (Math.sin((3 * angle) - (Math.PI / 4)) * 63 / 1003);
 
         // predicted final ticks
         double finalTicksFR = distance * crossTicks * FR_BL_Percent;
