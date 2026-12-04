@@ -222,24 +222,6 @@ public class AutoToPosition extends LinearOpMode {
             double ticksBR = br.getCurrentPosition() - BROff;
             double ticksBL = bl.getCurrentPosition() - BLOff;
 
-            // check if the robot is getting turned
-            /*double imu = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
-            double amountOff = currentHeading + imu;*/
-
-            // heading drifting off to the left, bot turning counter clockwise
-            /*if (checkDrift.milliseconds() > 0.5) {
-                checkDrift.reset();
-                if (amountOff > 1) {
-                    fr.setPower(FRPower - 0.1);
-                    fl.setPower(FLPower - 0.1);
-                }
-                // heading drifting off to the right, bot turning clockwise
-                if (amountOff < 1) {
-                    fr.setPower(FRPower + 0.1);
-                    fl.setPower(FLPower + 0.1);
-                }
-            }*/
-
             // if the number of ticks is at the final predicted number stop
             if (Math.abs(finalTicksFR) + 10 < Math.abs(ticksFR)) {
                 done = true;
@@ -264,43 +246,33 @@ public class AutoToPosition extends LinearOpMode {
     }
 
     // turn the robot
-    /*
-    public void turn(double newHeading) {
-        currentHeading = newHeading;
-        double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
-
-        // negative go right positive go left
-        if (newHeading - imu < 0) {
+    public void turn(double speed, double newHeading, char direction) {
+        // turn right or left
+        if (direction == "R") {
             while (true) {
-                double imu = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
-                if (imu < 0) {
-                    imu = 360 + imu;
-                }
+                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
 
-                fr.setPower(-1);
-                fl.setPower(1);
-                br.setPower(-1);
-                bl.setPower(1);
+                fr.setPower(-speed * speedCap);
+                fl.setPower(speed * speedCap);
+                br.setPower(-speed * speedCap);
+                bl.setPower(speed * speedCap);
 
                 // add a threashold of 2 on either side
-                if (newHeading < imu + 2 && newHeading > imu - 2) {
+                if (newHeading < heading + 2 && newHeading > heading - 2) {
                     break;
-                }   
+                }
             }
         } else {
             while (true) {
-                double imu = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
-                if (imu < 0) {
-                    imu = 360 + imu;
-                }
+                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
 
-                fr.setPower(1);
-                fl.setPower(-1);
-                br.setPower(1);
-                bl.setPower(-1);
+                fr.setPower(speed * speedCap);
+                fl.setPower(-speed * speedCap);
+                br.setPower(speed * speedCap);
+                bl.setPower(-speed * speedCap);
 
                 // add a threashold of 2 on either side
-                if (newHeading < imu + 2 && newHeading > imu - 2) {
+                if (newHeading < heading + 2 && newHeading > heading - 2) {
                     break;
                 }
             }
@@ -308,7 +280,7 @@ public class AutoToPosition extends LinearOpMode {
 
         stopDrive();
     }
-*/
+
     // stop and reset encoder to 0 all drive motors
     public void stopDrive() {
         fr.setPower(0);
