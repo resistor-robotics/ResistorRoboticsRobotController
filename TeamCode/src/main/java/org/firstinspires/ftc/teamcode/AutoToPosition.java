@@ -297,13 +297,13 @@ public class AutoToPosition extends LinearOpMode {
     public void reset(double[] newPosition) {
         position = newPosition;
     }
-/*
+
     // function to shoot
     public void shoot() {
-        launcher.setVelocity(launchVelocity);
+        launch.setVelocity(launchVelocity);
 
         while (true) {
-            if (launcher.getVelocity() > shootVelocity || launchTime > 3100) {
+            if (launch.getVelocity() > shootVelocity || launchTime > 3100) {
                 launchTime.reset();
                 windmillServo.setPower(1);
                 intake.setPower(0.5);
@@ -333,9 +333,23 @@ public class AutoToPosition extends LinearOpMode {
 
     // check which aliance we are on (using camera)
     public void aliance() {
-        
+        List<AprilTagDetection> currentDetections = aprilTag.getDetections();
+
+        // Step through the list of detections and display info for each one.
+        for (AprilTagDetection detection : currentDetections) {
+            if (detection instanceof AprilTagSingleDetection) {
+                AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;
+
+                    if (singleDet.metadata != null) {
+                        blue == singleDet.metadata.name == "BLUE SCORING";
+                    }
+            } else {
+                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
+                blue == clusterDet.metadata.name == "BLUE SCORING";
+            }
+        }
     }
-*/
+
     private void initAprilTag() {
         // Create the AprilTag processor.
         aprilTag = new AprilTagProcessor.Builder().build();
@@ -356,7 +370,6 @@ public class AutoToPosition extends LinearOpMode {
 
     // check if hive is tipped
     private boolean tipped() {
-
         List<AprilTagDetection> currentDetections = aprilTag.getDetections();
 
         // Step through the list of detections and display info for each one.
