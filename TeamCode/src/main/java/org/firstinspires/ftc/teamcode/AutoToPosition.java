@@ -69,7 +69,7 @@ public class AutoToPosition extends LinearOpMode {
     double BLOff = 0;
     double BROff = 0;
     // the alliance that we are on
-    boolean blue = false;
+    boolean blue = true;
 
     // EXAMPLE IF NEEDED
     ElapsedTime launchTime = new ElapsedTime();
@@ -134,7 +134,9 @@ public class AutoToPosition extends LinearOpMode {
 
         // reset imu
         imu.resetYaw();
-        
+
+        aliance();
+
         // Wait for the game to start (driver presses PLAY)
         waitForStart();
 
@@ -152,12 +154,21 @@ public class AutoToPosition extends LinearOpMode {
                 check if the hive is tipped, returns boolean
         */
 
+        telemetry.addData("aliance blue", blue);
+
+        move(0.2, new double[] {0.25, 2});
+        sleep(1000);
+        telemetry.addData("heading", imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
+        telemetry.update();
+
+        /*
         boolean tip = tipped();
         telemetry.addData("tip", tip);
         telemetry.update();
+        */
 
         stopDrive();
-        sleep(3000);
+        sleep(10000);
         visionPortal.close();
     }
 
@@ -186,8 +197,8 @@ public class AutoToPosition extends LinearOpMode {
         }
 
         // the percent of power wheels actual put on floor
-        double FR_BL_Percent = -Math.sin(angle - (63.0 * Math.PI / 28.0)) * Math.sqrt(2) - (Math.sin((3 * angle) + (Math.PI / 4)) * 63 / 1003);
-        double FL_BR_Percent = Math.sin(angle + (63.0 * Math.PI / 28.0)) * Math.sqrt(2) + (Math.sin((3 * angle) - (Math.PI / 4)) * 63 / 1003);
+        double FR_BL_Percent = -Math.sin(angle - (63.0 * Math.PI / 28.0)) * 1.52;// - (Math.sin((3 * angle) + (Math.PI / 4)) * 70 / 1000);
+        double FL_BR_Percent = Math.sin(angle + (63.0 * Math.PI / 28.0)) * 1.52;// + (Math.sin((3 * angle) - (Math.PI / 4)) * 70 / 1000);
 
         // predicted final ticks
         double finalTicksFR = distance * crossTicks * FR_BL_Percent;
@@ -213,14 +224,6 @@ public class AutoToPosition extends LinearOpMode {
         fl.setVelocity((FLPower * 312.0 / 60.0) * ticksPerRevolution);
         bl.setVelocity((BLPower * 312.0 / 60.0) * ticksPerRevolution);
         br.setVelocity((BRPower * 312.0 / 60.0) * ticksPerRevolution);
-
-        telemetry.addData("FRTicks", finalTicksFR);
-        telemetry.addData("BRTicks", finalTicksBR);
-        telemetry.addData("FLTicks", finalTicksFL);
-        telemetry.addData("BLTicks", finalTicksBL);
-        telemetry.addData("FRPower", FRPower);
-        telemetry.addData("FLPower", FLPower);
-        telemetry.update();
 
         // check if ticks of motor is at the final number
         // check for each wheel
@@ -261,9 +264,9 @@ public class AutoToPosition extends LinearOpMode {
             speed *= speed;
         }
         // turn right or left
-        if (direction == "R") {
+        if (direction == 'R') {
             while (true) {
-                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
+                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
 
                 fr.setPower(-speed * speedCap);
                 fl.setPower(speed * speedCap);
@@ -271,13 +274,13 @@ public class AutoToPosition extends LinearOpMode {
                 bl.setPower(speed * speedCap);
 
                 // add a threashold of 2 on either side
-                if (newHeading < heading + 2 && newHeading > heading - 2) {
+                if (newHeading < heading + 10 && newHeading > heading - 10) {
                     break;
                 }
             }
         } else {
             while (true) {
-                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
+                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
 
                 fr.setPower(speed * speedCap);
                 fl.setPower(-speed * speedCap);
@@ -285,7 +288,7 @@ public class AutoToPosition extends LinearOpMode {
                 bl.setPower(-speed * speedCap);
 
                 // add a threashold of 2 on either side
-                if (newHeading < heading + 2 && newHeading > heading - 2) {
+                if (newHeading < heading + 10 && newHeading > heading - 10) {
                     break;
                 }
             }
@@ -316,9 +319,9 @@ public class AutoToPosition extends LinearOpMode {
         launch.setVelocity(launchVelocity);
 
         while (true) {
-            if (launch.getVelocity() > shootVelocity || launchTime > 3100) {
+            if (launch.getVelocity() > shootVelocity || launchTime.milliseconds() > 3100) {
                 launchTime.reset();
-                windmillServo.setPower(1);
+                windmill.setPower(1);
                 intake.setPower(0.5);
             }
             // stop launching after 3 seconds
@@ -327,7 +330,7 @@ public class AutoToPosition extends LinearOpMode {
             }
         }
         intake.setPower(0);
-        windmillServo.setPower(0);
+        windmill.setPower(0);
     }
 
     // intake balls
@@ -354,11 +357,11 @@ public class AutoToPosition extends LinearOpMode {
                 AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;
 
                     if (singleDet.metadata != null) {
-                        blue == singleDet.metadata.name == "BLUE SCORING";
+                        blue = singleDet.metadata.name == "BLUE SCORING";
                     }
             } else {
                 AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
-                blue == clusterDet.metadata.name == "BLUE SCORING";
+                blue = clusterDet.metadata.name == "BLUE SCORING";
             }
         }
     }

@@ -114,7 +114,6 @@ public class CammeraAuto extends LinearOpMode
             sleep(70);
             rightstrafe();
             sleep(500);
-
             move();
             long time = (long) (-450L * (battery.getVoltage()) + 13600L);
             sleep(time);
