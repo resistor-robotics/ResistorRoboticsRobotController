@@ -138,18 +138,18 @@ public class AutoToPosition extends LinearOpMode {
         // Wait for the game to start (driver presses PLAY)
         waitForStart();
 
-        // plan for auto
+        // list of functions
         /*
-            - check alliance
-            - shoot
-            - collect from garden
-            - go back to shoot spot
-            - check if hive is tipped
-                - yes
-                    - go to otherside to shoot
-                - no
-                    - shoot again
-            - park
+            move(speed, newPosition)
+            turn(speed, newHeading, durectionToTurn)
+            reset(newPosition)
+            shoot()
+            intake()
+            stopIntake()
+            aliance()
+                check which alliance on
+            tipped()
+                check if the hive is tipped, returns boolean
         */
 
         boolean tip = tipped();
@@ -257,10 +257,13 @@ public class AutoToPosition extends LinearOpMode {
 
     // turn the robot
     public void turn(double speed, double newHeading, char direction) {
+        if (speed > speedCap) {
+            speed *= speed;
+        }
         // turn right or left
         if (direction == "R") {
             while (true) {
-                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
+                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
 
                 fr.setPower(-speed * speedCap);
                 fl.setPower(speed * speedCap);
@@ -274,7 +277,7 @@ public class AutoToPosition extends LinearOpMode {
             }
         } else {
             while (true) {
-                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
+                double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
 
                 fr.setPower(speed * speedCap);
                 fl.setPower(-speed * speedCap);
