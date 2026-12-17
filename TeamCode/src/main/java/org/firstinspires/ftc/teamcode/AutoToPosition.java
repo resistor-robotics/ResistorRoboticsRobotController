@@ -56,9 +56,9 @@ public class AutoToPosition extends LinearOpMode {
     // number of ticks of the motor to get across one tile if 100% of wheel spin goes into moving
     double crossTicks = ticksPerRevolution * (24.0/(Math.PI*520.0/127.0));
     // target velocity of fly wheel
-    int launchVelocity = 1324;
+    int launchVelocity = 1400;
     // velocity balls are fed into fly wheel
-    int shootVelocity = 1200;
+    int shootVelocity = 1300;
     // the current heading to check if the robot is turning when it should not be
     double currentHeading = 0;
     // cap the motor speeds to make more acurate
@@ -154,11 +154,14 @@ public class AutoToPosition extends LinearOpMode {
                 check if the hive is tipped, returns boolean
         */
 
-        telemetry.addData("aliance blue", blue);
-
-        move(0.2, new double[] {0.25, 2});
-        sleep(1000);
-        telemetry.addData("heading", imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
+        shoot();
+        /*move(0.6, new double[] {2 + (3.125 / 24), 0.25});
+        turn(0.6, -90, 'R');
+        move(0.6, new double[] {2 + (3.125 / 24), 0});
+        move(0.6, new double[] {1, 0});
+        intake();
+        move(0.25, new double[] {-0.1, 0});
+        reset();*/
         telemetry.update();
 
         /*
@@ -196,15 +199,11 @@ public class AutoToPosition extends LinearOpMode {
             greatest = Math.abs(FL_BR);
         }
 
-        // the percent of power wheels actual put on floor
-        double FR_BL_Percent = -Math.sin(angle - (63.0 * Math.PI / 28.0)) * 1.52;// - (Math.sin((3 * angle) + (Math.PI / 4)) * 70 / 1000);
-        double FL_BR_Percent = Math.sin(angle + (63.0 * Math.PI / 28.0)) * 1.52;// + (Math.sin((3 * angle) - (Math.PI / 4)) * 70 / 1000);
-
         // predicted final ticks
-        double finalTicksFR = distance * crossTicks * FR_BL_Percent;
-        double finalTicksFL = distance * crossTicks * FL_BR_Percent;
-        double finalTicksBR = distance * crossTicks * FL_BR_Percent;
-        double finalTicksBL = distance * crossTicks * FR_BL_Percent;
+        double finalTicksFR = (distance * crossTicks) - Math.abs(Math.cos(angle) * 150);
+        double finalTicksFL = (distance * crossTicks) - Math.abs(Math.cos(angle) * 150);
+        double finalTicksBR = (distance * crossTicks) - Math.abs(Math.cos(angle) * 150);
+        double finalTicksBL = (distance * crossTicks) - Math.abs(Math.cos(angle) * 150);
 
         // power to wheels
         double FRPower = (FR_BL / greatest) * speed;
@@ -274,7 +273,7 @@ public class AutoToPosition extends LinearOpMode {
                 bl.setPower(speed * speedCap);
 
                 // add a threashold of 2 on either side
-                if (newHeading < heading + 10 && newHeading > heading - 10) {
+                if (newHeading < heading + 8 && newHeading > heading - 8) {
                     break;
                 }
             }
@@ -288,7 +287,7 @@ public class AutoToPosition extends LinearOpMode {
                 bl.setPower(-speed * speedCap);
 
                 // add a threashold of 2 on either side
-                if (newHeading < heading + 10 && newHeading > heading - 10) {
+                if (newHeading < heading + 8 && newHeading > heading - 8) {
                     break;
                 }
             }
@@ -319,18 +318,19 @@ public class AutoToPosition extends LinearOpMode {
         launch.setVelocity(launchVelocity);
 
         while (true) {
-            if (launch.getVelocity() > shootVelocity || launchTime.milliseconds() > 3100) {
+            if (launch.getVelocity() > shootVelocity) {
                 launchTime.reset();
                 windmill.setPower(1);
                 intake.setPower(0.5);
             }
-            // stop launching after 3 seconds
-            if (launchTime.milliseconds() > 3000) {
+            // stop launching after 2 seconds
+            if (launchTime.milliseconds() > 2000) {
                 break;
             }
         }
         intake.setPower(0);
         windmill.setPower(0);
+        launch.setVelocity(0);
     }
 
     // intake balls
