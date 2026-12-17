@@ -59,8 +59,6 @@ public class AutoToPosition extends LinearOpMode {
     int launchVelocity = 1400;
     // velocity balls are fed into fly wheel
     int shootVelocity = 1300;
-    // the current heading to check if the robot is turning when it should not be
-    double currentHeading = 0;
     // cap the motor speeds to make more acurate
     double speedCap = 0.8;
     // offset ticks
@@ -69,11 +67,12 @@ public class AutoToPosition extends LinearOpMode {
     double BLOff = 0;
     double BROff = 0;
     // the alliance that we are on
-    boolean blue = true;
+    boolean blue = false;
 
     // EXAMPLE IF NEEDED
     ElapsedTime launchTime = new ElapsedTime();
-    ElapsedTime checkDrift = new ElapsedTime();
+    ElapsedTime checkCamera = new ElapsedTime();
+    ElapsedTime checkAlliance = new ElapsedTime();
 
     @Override
     public void runOpMode() {
@@ -135,7 +134,10 @@ public class AutoToPosition extends LinearOpMode {
         // reset imu
         imu.resetYaw();
 
-        aliance();
+        checkAlliance.reset();
+        while (checkAlliance.milliseconds() < 4000) {
+            aliance();
+        }
 
         // Wait for the game to start (driver presses PLAY)
         waitForStart();
@@ -154,21 +156,65 @@ public class AutoToPosition extends LinearOpMode {
                 check if the hive is tipped, returns boolean
         */
 
+        /*
         shoot();
-        /*move(0.6, new double[] {2 + (3.125 / 24), 0.25});
-        turn(0.6, -90, 'R');
+        move(0.6, new double[] {2 + (3.125 / 24), 0.25});
+        turn(0.5, -90, 'R');
         move(0.6, new double[] {2 + (3.125 / 24), 0});
         move(0.6, new double[] {1, 0});
         intake();
-        move(0.25, new double[] {-0.1, 0});
-        reset();*/
+        move(0.1, new double[] {-0.2, 0});
+        stopIntake();
+        reset(new double[] {0, 0});
+        move(0.6, new double[] {2 + (3.125 / 24), 0});
+        move(0.6, new double[] {2 + (3.125 / 24), 0.25});
+        turn(0.5, 0, 'L');
+        move(0.6, new double[] {2 + (3.125 / 24), 0});
+
+        checkCamera.reset();
+        boolean tip = false;
+        while (checkCamera.milliseconds() < 1000 || tip == true) {
+            tip = tipped();
+        }
+
+        if (tip == true) {
+            move(0.6, new double[] {2 + (3.125 / 24), 5});
+            turn(0.5, 180, 'R');
+            move(0.6, new double[] {2 + (3.125 / 24), 5 + (6.5 / 24)});
+            shoot();
+            move(0.6, new double[] {2 + (3.125 / 24), 5 - (6.5 / 24)});
+            turn(0.5, 90, 'R');
+            move(0.6, new double[] {0, 5 - (6.5 / 24)});
+        } else {
+            shoot();
+            move(0.6, new double[] {2 + (3.125 / 24), 5 - (6.5 / 24)});
+            turn(0.5, 90, 'L');
+            move(0.6, new double[] {0, 5 - (6.5 / 24)});
+        }
+        */
+
+
+        shoot();
+
+        telemetry.addData("done", "done");
         telemetry.update();
 
-        /*
-        boolean tip = tipped();
-        telemetry.addData("tip", tip);
+        sleep(5000);
+
+        // -- code to check if tipped --
+        checkCamera.reset();
+        boolean tip = true;
+        while (true) {
+            tip = tipped();
+
+            if (checkCamera.milliseconds() < 1500 || tip == false) {
+                break;
+            }
+        }
+
+        telemetry.addData("tipped", tip);
+        telemetry.addData("blue alliance", blue);
         telemetry.update();
-        */
 
         stopDrive();
         sleep(10000);
@@ -316,18 +362,28 @@ public class AutoToPosition extends LinearOpMode {
     // function to shoot
     public void shoot() {
         launch.setVelocity(launchVelocity);
+        launchTime.reset();
 
+        boolean startedLaunching = false;
         while (true) {
-            if (launch.getVelocity() > shootVelocity) {
+            if (launch.getVelocity() > shootVelocity && startedLaunching == false) {
+                startedLaunching = true;
                 launchTime.reset();
-                windmill.setPower(1);
+                windmill.setPower(0.25);
                 intake.setPower(0.5);
             }
-            // stop launching after 2 seconds
-            if (launchTime.milliseconds() > 2000) {
+
+            // stop launching after 3 seconds
+            if (launchTime.milliseconds() > 3000) {
                 break;
             }
+
+            telemetry.addData("launch time", launchTime.milliseconds());
+            telemetry.addData("launch velocity", launch.getVelocity());
+            telemetry.addData("target velocity", shootVelocity);
+            telemetry.update();
         }
+
         intake.setPower(0);
         windmill.setPower(0);
         launch.setVelocity(0);
@@ -400,7 +456,7 @@ public class AutoToPosition extends LinearOpMode {
                         return singleDet.metadata.name != "RED SCORING";
                     }
                 } else {
-                    return false;
+                    return true;
                 }
             } else {
                 AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
