@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 
-@Autonomous(name="AutoShootNoReset", group="Robot")
+@Autonomous(name="Old Auto Shoot", group="Robot")
 public class AutoShootNoReset extends LinearOpMode
 {
 

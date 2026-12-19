@@ -29,7 +29,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.List;
 
-@Autonomous(name="To Position Test", group="Linear Opmode")
+@Autonomous(name="New Auto Shoot", group="Linear Opmode")
 
 public class AutoToPosition extends LinearOpMode {
 
@@ -139,6 +139,14 @@ public class AutoToPosition extends LinearOpMode {
             aliance();
         }
 
+        // tell the user what alliance the robot thinks it is on
+        if (blue == true) {
+            telemetry.addData("Alliance", "Blue");
+        } else {
+            telemetry.addData("Alliance", "Red");
+        }
+        telemetry.update();
+
         // Wait for the game to start (driver presses PLAY)
         waitForStart();
 
@@ -154,9 +162,19 @@ public class AutoToPosition extends LinearOpMode {
                 check which alliance on
             tipped()
                 check if the hive is tipped, returns boolean
+
+        // -- code to check if tipped --
+        checkCamera.reset();
+        boolean tip = true;
+        while (true) {
+            tip = tipped();
+
+            if (checkCamera.milliseconds() < 1500 || tip == false) {
+                break;
+            }
+        }
         */
 
-        /*
         shoot();
         move(0.6, new double[] {2 + (3.125 / 24), 0.25});
         turn(0.5, -90, 'R');
@@ -191,44 +209,20 @@ public class AutoToPosition extends LinearOpMode {
             turn(0.5, 90, 'L');
             move(0.6, new double[] {0, 5 - (6.5 / 24)});
         }
-        */
-
-
-        shoot();
-
-        telemetry.addData("done", "done");
-        telemetry.update();
-
-        sleep(5000);
-
-        // -- code to check if tipped --
-        checkCamera.reset();
-        boolean tip = true;
-        while (true) {
-            tip = tipped();
-
-            if (checkCamera.milliseconds() < 1500 || tip == false) {
-                break;
-            }
-        }
-
-        telemetry.addData("tipped", tip);
-        telemetry.addData("blue alliance", blue);
-        telemetry.update();
 
         stopDrive();
-        sleep(10000);
         visionPortal.close();
+        sleep(500);
     }
 
     // move to certain position on field
     public void move(double speed, double[] goTo) {
+        // the change in the x and y of the robot
         double x = -(goTo[0] - position[0]);
         double y = -(goTo[1] - position[1]);
 
         // the distance the robot has to travel in number of tiles
         double distance = Math.hypot(x, y);
-        double rx = 0;
         double heading = -imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
         double angle = Math.atan2(x, y) - heading;
         double magnitude = Math.hypot(x, y);
@@ -257,6 +251,7 @@ public class AutoToPosition extends LinearOpMode {
         double BLPower = (FR_BL / greatest) * speed;
         double BRPower = (FL_BR / greatest) * speed;
 
+        // apply speed cap
         if (FRPower > speedCap || FLPower > speedCap) {
             FRPower *= speedCap;
             FLPower *= speedCap;
@@ -306,19 +301,19 @@ public class AutoToPosition extends LinearOpMode {
     // turn the robot
     public void turn(double speed, double newHeading, char direction) {
         if (speed > speedCap) {
-            speed *= speed;
+            speed *= speedCap;
         }
         // turn right or left
         if (direction == 'R') {
             while (true) {
                 double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
 
-                fr.setPower(-speed * speedCap);
-                fl.setPower(speed * speedCap);
-                br.setPower(-speed * speedCap);
-                bl.setPower(speed * speedCap);
+                fr.setPower(-speed);
+                fl.setPower(speed);
+                br.setPower(-speed);
+                bl.setPower(speed);
 
-                // add a threashold of 2 on either side
+                // add a threashold of 8 on either side
                 if (newHeading < heading + 8 && newHeading > heading - 8) {
                     break;
                 }
@@ -327,12 +322,12 @@ public class AutoToPosition extends LinearOpMode {
             while (true) {
                 double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
 
-                fr.setPower(speed * speedCap);
-                fl.setPower(-speed * speedCap);
-                br.setPower(speed * speedCap);
-                bl.setPower(-speed * speedCap);
+                fr.setPower(speed);
+                fl.setPower(-speed);
+                br.setPower(speed);
+                bl.setPower(-speed);
 
-                // add a threashold of 2 on either side
+                // add a threashold of 8 on either side
                 if (newHeading < heading + 8 && newHeading > heading - 8) {
                     break;
                 }
@@ -361,11 +356,13 @@ public class AutoToPosition extends LinearOpMode {
 
     // function to shoot
     public void shoot() {
+        // set the velocity to the launch motor
         launch.setVelocity(launchVelocity);
         launchTime.reset();
 
         boolean startedLaunching = false;
         while (true) {
+            // check if the velocity of the launch is greater than the target velocity
             if (launch.getVelocity() > shootVelocity && startedLaunching == false) {
                 startedLaunching = true;
                 launchTime.reset();
@@ -377,13 +374,9 @@ public class AutoToPosition extends LinearOpMode {
             if (launchTime.milliseconds() > 3000) {
                 break;
             }
-
-            telemetry.addData("launch time", launchTime.milliseconds());
-            telemetry.addData("launch velocity", launch.getVelocity());
-            telemetry.addData("target velocity", shootVelocity);
-            telemetry.update();
         }
 
+        // set motors to zero
         intake.setPower(0);
         windmill.setPower(0);
         launch.setVelocity(0);
@@ -422,6 +415,7 @@ public class AutoToPosition extends LinearOpMode {
         }
     }
 
+    // initialize the april tag
     private void initAprilTag() {
         // Create the AprilTag processor.
         aprilTag = new AprilTagProcessor.Builder().build();

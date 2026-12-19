@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.Prism.GoBildaPrismDriver;
 import org.firstinspires.ftc.teamcode.Prism.PrismAnimations;
 
 @TeleOp(name = "LightUpBot", group = "StarterBot")
-//@Disabled
+@Disabled
 public class lightsForOutreachBot extends OpMode {
 
 
