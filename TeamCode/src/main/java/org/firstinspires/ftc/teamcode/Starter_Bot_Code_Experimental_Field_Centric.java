@@ -388,8 +388,8 @@ public class Starter_Bot_Code_Experimental_Field_Centric extends OpMode {
             shield1.setPosition(1);
             shield2.setPosition(0);
         } else if (shieldUp == true) {
-            shield1.setPosition(0.55);
-            shield2.setPosition(0.45);
+            shield1.setPosition(0.65); // 0.55
+            shield2.setPosition(0.35); // 0.45
         }
     }
     void DustpanUp() {
